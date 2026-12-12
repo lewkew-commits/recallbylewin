@@ -18,7 +18,8 @@
 }
 
 * { box-sizing: border-box; }
-html, body, #root { height: 100%; }
+html, body, #root { min-height: 100%; }
+html { background: var(--ink); }
 body {
   margin: 0;
   background: var(--ink);
@@ -45,7 +46,9 @@ a { color: inherit; text-decoration: none; }
 
 /* ---------- layout ---------- */
 .screen {
-  min-height: 100%;
+  /* full screen height incl. status bar area on iOS home-screen apps */
+  min-height: 100vh;
+  min-height: 100dvh;
   max-width: 520px;
   margin: 0 auto;
   display: flex;
