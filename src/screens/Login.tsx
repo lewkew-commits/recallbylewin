@@ -69,7 +69,7 @@ export function Login() {
             {state === 'error' && <span className="small flare">{msg}</span>}
           </div>
         )}
-        <span className="tiny muted">Nur für eingeladene Personen. Deine Antworten sieht niemand ausser dir. In der Rangliste erscheinst du nur, wenn du einen Namen wählst.</span>
+        <span className="tiny muted">Nur für eingeladene Personen. Deine Antworten sieht niemand ausser dir. In der Rangliste erscheinst du nur, wenn du einen Namen wählst. <a href="/datenschutz.html" style={{ textDecoration: 'underline' }}>Datenschutz</a> · <a href="/nutzungsbedingungen.html" style={{ textDecoration: 'underline' }}>Nutzungsbedingungen</a></span>
       </main>
     </div>
   )
