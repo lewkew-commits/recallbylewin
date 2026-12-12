@@ -1,2 +1,28 @@
-# recallbylewin
-Recall App for learning
+# recall. by lewin
+
+Lern-App (PWA) für drei Modulprüfungen im Januar 2027: International Business, Leadership & Ethik, Machine Learning.
+
+- Login mit Google oder Mail-Link (Supabase Auth), nur für eingeladene Adressen
+- Tagesblock mit Spaced Repetition (FSRS), Wiederholungen spätestens 2 Tage vor der Prüfung
+- Kurztest (10 schwächste Fragen) und Prüfungssimulation mit Timer
+- Fragetypen: Single Choice, K-prim, Richtig/Falsch, Rechenaufgabe, Code-Output
+- „Wie sicher bist du?“ steuert den Lernplan, wöchentliche Rangliste (nur mit gewähltem Namen)
+
+## Inhalte
+
+Die Fragen enthalten Material aus Altprüfungen und liegen deshalb **nicht im Klartext** in diesem Repository.
+Committed wird nur `src/content/questions.enc.json` (AES-256-GCM). Den Schlüssel erhalten eingeladene
+Nutzer nach dem Login aus Supabase (`app_secrets`, per Row Level Security geschützt).
+
+Inhalte ändern: `content/questions.json` (nicht im Git) bearbeiten, dann `npm run content` mit
+`CONTENT_KEY` in `.env.local` und das neue `questions.enc.json` committen.
+
+## Entwickeln
+
+```bash
+npm install
+cp .env.example .env.local   # Supabase-URL, Publishable Key, CONTENT_KEY
+npm run dev
+npm run build
+npm test                     # braucht content/questions.json
+```
