@@ -1,9 +1,15 @@
 import enc from './questions.enc.json'
+import lessonsEnc from './ml-lessons.enc.json'
 
 export type ModuleId = 'IB' | 'LE' | 'ML'
 export type QType = 'single' | 'kprim' | 'truefalse' | 'numeric' | 'code_output' | 'open'
 
 export interface Statement { text: string; correct: boolean }
+
+export interface TableData { cols: string[]; rows: string[][]; note?: string | null }
+
+/** Score curves over a hyperparameter: in-sample (optional) and out-of-sample. */
+export interface CurveData { x: number[]; xlabel: string; ins?: number[]; out: number[]; left?: string; right?: string }
 
 export interface Question {
   id: string
@@ -23,6 +29,14 @@ export interface Question {
   accept?: string[]
   /** render options in monospace */
   code_options?: boolean
+  /** ML learning path: which station the question belongs to */
+  station?: string
+  table?: TableData
+  chart?: CurveData
+  /** worked solution, one line per step */
+  steps?: string[]
+  /** exam points for a full answer (default 1, K-prim 2) */
+  points?: number
   explanation: string
   ref: string
 }
@@ -47,6 +61,19 @@ export const moduleById = (id: ModuleId) => MODULES.find((m) => m.id === id)!
 /** Filled by unlockContent() after login. */
 export let QUESTIONS: Question[] = []
 
+/** One page of a lesson is a list of blocks, see src/screens/ml/Lesson.tsx. */
+export type Block =
+  | { k: 'p' | 'note'; t: string }
+  | { k: 'code'; code: string; out: string | null }
+  | { k: 'table'; cols: string[]; rows: string[][]; note?: string | null }
+  | { k: 'check'; q: string; o: string[]; a: number; why: string; mono?: boolean }
+  | { k: 'w'; w: string; d: Record<string, unknown> }
+
+export interface Station { id: string; name: string; ref: string; steps: { title: string; blocks: Block[] }[] }
+
+/** Machine Learning learning path, in study order. Filled by unlockContent(). */
+export let STATIONS: Station[] = []
+
 export const questionById = (id: string) => QUESTIONS.find((q) => q.id === id)
 
 const b64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
@@ -54,8 +81,10 @@ const b64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 /** Decrypts the bundled question set with the key invited users receive from the server. */
 export async function unlockContent(keyB64: string): Promise<void> {
   const key = await crypto.subtle.importKey('raw', b64(keyB64), 'AES-GCM', false, ['decrypt'])
-  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.iv) }, key, b64(enc.data))
-  QUESTIONS = JSON.parse(new TextDecoder().decode(plain)) as Question[]
+  const open = async (e: { iv: string; data: string }) =>
+    JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(e.iv) }, key, b64(e.data))))
+  QUESTIONS = (await open(enc)) as Question[]
+  STATIONS = (await open(lessonsEnc)) as Station[]
 }
 
 /** For tests and tooling that read the plaintext file directly. */

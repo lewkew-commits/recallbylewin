@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Question } from '../content'
 import type { Response, Result } from '../lib/grading'
 import { store } from '../lib/store'
+import { Steps, Table } from '../components/Rich'
 
 const LETTERS = 'ABCDEFGH'
 
@@ -25,18 +26,25 @@ interface Props {
   dueText: string | null
   onNext: () => void
   nextLabel: string
+  /** replaces the verdict, e.g. when the solution was requested */
+  title?: string
+  /** random practice task: no source, no error report */
+  practice?: boolean
+  onMore?: () => void
 }
 
-export function FeedbackView({ q, response, result, dueText, onNext, nextLabel }: Props) {
+export function FeedbackView({ q, response, result, dueText, onNext, nextLabel, title: heading, practice, onMore }: Props) {
   const [reporting, setReporting] = useState(false)
   const [note, setNote] = useState('')
   const [sent, setSent] = useState(false)
 
-  const title = result.correct ? 'Richtig' : result.score > 0 ? 'Fast richtig' : 'Leider falsch'
-  const color = result.correct ? 'var(--signal)' : 'var(--flare)'
+  const title = heading ? heading : result.correct ? 'Richtig' : result.score > 0 ? 'Fast richtig' : 'Leider falsch'
+  const color = result.correct || heading ? 'var(--signal)' : 'var(--flare)'
   const sub =
     q.type === 'kprim'
       ? `${(q.statements?.length ?? 4) - result.wrongStatements.length} von ${q.statements?.length ?? 4} Aussagen stimmen · ${result.points} von ${result.maxPoints} Punkten`
+      : heading
+        ? 'Geh die Schritte in Ruhe durch.'
       : result.correct
         ? 'Gut abgerufen.'
         : 'Schau dir kurz an, warum.'
@@ -47,7 +55,7 @@ export function FeedbackView({ q, response, result, dueText, onNext, nextLabel }
       <div className="pad grow col desk-q" style={{ paddingTop: 32 }}>
         <div className="col">
           <div className="row" style={{ gap: 10 }}>
-            <span className="badge" style={{ background: color }} aria-hidden="true">{result.correct ? '✓' : '!'}</span>
+            <span className="badge" style={{ background: color }} aria-hidden="true">{result.correct ? '✓' : heading ? '→' : '!'}</span>
             <h1 className="h1">{title}</h1>
           </div>
           <span className="muted" style={{ marginTop: 6 }}>{sub}</span>
@@ -66,25 +74,33 @@ export function FeedbackView({ q, response, result, dueText, onNext, nextLabel }
               </div>
             ))}
 
-          {q.type !== 'kprim' && !result.correct && (
+          {q.type !== 'kprim' && !result.correct && !heading && (
             <div className="cmp">
               <div><span className="tiny muted">Deine Antwort</span><span className={'flare' + (mono ? ' mono' : '')} style={{ fontWeight: 500, fontSize: mono ? 14 : 17 }}>{shown(q, response)}</span></div>
               <div className="ok"><span className="tiny muted">Korrekt</span><span className={'signal' + (mono ? ' mono' : '')} style={{ fontWeight: 500, fontSize: mono ? 14 : 17 }}>{correctText(q)}</span></div>
             </div>
           )}
-          {q.type !== 'kprim' && result.correct && (
+          {q.type !== 'kprim' && (result.correct || heading) && (
             <span style={{ fontSize: 20, fontWeight: 500, lineHeight: 1.3 }} className={mono ? 'mono' : undefined}>{correctText(q)}</span>
           )}
 
+          {q.steps && q.steps.length > 0 && (
+            <>
+              {q.table && <Table data={q.table} />}
+              {q.code && <pre className="code" style={{ marginTop: 0 }}>{q.code}</pre>}
+              <Steps steps={q.steps} />
+            </>
+          )}
           <p style={{ margin: '6px 0 0', lineHeight: 1.45, color: 'var(--mist)' }}>{q.explanation}</p>
-          <span className="tiny muted">Quelle: {q.ref}</span>
+          {!practice && <span className="tiny muted">Quelle: {q.source}. Zum Nachlesen: {q.ref}</span>}
         </div>
       </div>
 
       <div className="pad col" style={{ gap: 6, paddingBottom: 'calc(24px + env(safe-area-inset-bottom))', paddingTop: 24 }}>
         {dueText && <span className="small muted" style={{ textAlign: 'center', paddingBottom: 8 }}>{dueText}</span>}
         <button className="cta" onClick={onNext}>{nextLabel}</button>
-        {!reporting && !sent && (
+        {onMore && <button className="ghost" onClick={onMore}>Weiter üben</button>}
+        {!practice && !reporting && !sent && (
           <button className="ghost" onClick={() => setReporting(true)}>Fehler in der Lösung melden</button>
         )}
         {reporting && !sent && (

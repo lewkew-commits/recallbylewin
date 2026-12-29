@@ -15,7 +15,8 @@ Committed wird nur `src/content/questions.enc.json` (AES-256-GCM). Den Schlüsse
 Nutzer nach dem Login aus Supabase (`app_secrets`, per Row Level Security geschützt).
 
 Inhalte ändern: `content/questions.json` (nicht im Git) bearbeiten, dann `npm run content` mit
-`CONTENT_KEY` in `.env.local` und das neue `questions.enc.json` committen.
+`CONTENT_KEY` in `.env.local` und die neuen `*.enc.json` committen. Gleich funktioniert `content/ml-lessons.json`
+(Lektionen im ML-Bereich). Die Übungsaufgaben im ML-Bereich erzeugt `src/lib/drills.ts` zufällig.
 
 ## Entwickeln
 

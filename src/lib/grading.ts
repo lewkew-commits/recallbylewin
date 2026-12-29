@@ -25,14 +25,15 @@ const norm = (s: string) =>
   s.trim().toLowerCase().replace(/\s+/g, '').replace(/^['"]|['"]$/g, '').replace(',', '.')
 
 export function grade(q: Question, r: Response): Result {
+  const max = q.points ?? 1
   switch (q.type) {
     case 'single': {
       const ok = r.kind === 'choice' && r.index === q.answer
-      return res(ok ? 1 : 0, 1)
+      return res(ok ? 1 : 0, max)
     }
     case 'truefalse': {
       const ok = r.kind === 'bool' && r.value === Boolean(q.answer)
-      return res(ok ? 1 : 0, 1)
+      return res(ok ? 1 : 0, max)
     }
     case 'kprim': {
       const st = q.statements ?? []
@@ -43,17 +44,20 @@ export function grade(q: Question, r: Response): Result {
       return { score: pts / 2, points: pts, maxPoints: 2, correct: pts === 2, wrongStatements: wrong }
     }
     case 'numeric': {
-      if (r.kind !== 'text') return res(0, 1)
+      if (r.kind !== 'text') return res(0, max)
       const v = Number(r.value.replace(/['’\s]/g, '').replace(',', '.'))
       const target = Number(q.answer)
       const ok = Number.isFinite(v) && Math.abs(v - target) <= (q.tolerance ?? 0) + 1e-9
-      return res(ok ? 1 : 0, 1)
+      return res(ok ? 1 : 0, max)
     }
     case 'code_output': {
-      if (q.options && r.kind === 'choice') return res(r.index === q.answer ? 1 : 0, 1)
-      if (r.kind !== 'text') return res(0, 1)
+      if (q.options && r.kind === 'choice') return res(r.index === q.answer ? 1 : 0, max)
+      if (r.kind !== 'text') return res(0, max)
       const accept = (q.accept ?? [String(q.answer)]).map(norm)
-      return res(accept.includes(norm(r.value)) ? 1 : 0, 1)
+      const given = norm(r.value)
+      // 0.5, .5 and 0.50 are the same output
+      const same = (a: string) => a === given || (given !== '' && Number.isFinite(Number(given)) && Math.abs(Number(a) - Number(given)) < 1e-9)
+      return res(accept.some(same) ? 1 : 0, max)
     }
     case 'open': {
       const s = r.kind === 'self' ? r.score : 0

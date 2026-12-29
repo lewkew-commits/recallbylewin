@@ -7,6 +7,7 @@ import { QUOTES } from '../content/quotes'
 interface Props {
   onStart: () => void
   onPractice: () => void
+  onMl: () => void
   onTab: (t: Tab) => void
   onProfile: () => void
   initial: string
@@ -48,7 +49,7 @@ function useQuote() {
   return { quote: QUOTES[i % QUOTES.length], show }
 }
 
-export function Home({ onStart, onPractice, onTab, onProfile, initial }: Props) {
+export function Home({ onStart, onPractice, onMl, onTab, onProfile, initial }: Props) {
   const exam = nextExam()
   const days = daysUntil(examDate(exam))
   const pct = readiness(exam.id)
@@ -99,12 +100,12 @@ export function Home({ onStart, onPractice, onTab, onProfile, initial }: Props) 
 
         <section className="col mob-hide" style={{ gap: 28 }}>
           {quoteBlock}
-          <ReadyBlock done={done} n={queue.length} onStart={onStart} onPractice={onPractice} big />
+          <ReadyBlock done={done} n={queue.length} onStart={onStart} onPractice={onPractice} onMl={onMl} big />
         </section>
       </main>
 
       <div className="pad desk-hide" style={{ paddingBottom: 12 }}>
-        <ReadyBlock done={done} n={queue.length} onStart={onStart} onPractice={onPractice} />
+        <ReadyBlock done={done} n={queue.length} onStart={onStart} onPractice={onPractice} onMl={onMl} />
       </div>
 
       <footer className="pad mob-hide" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 32, padding: '28px 0 32px', borderTop: '1px solid var(--line)', marginTop: 32 }}>
@@ -125,7 +126,7 @@ export function Home({ onStart, onPractice, onTab, onProfile, initial }: Props) 
   )
 }
 
-function ReadyBlock({ done, n, onStart, onPractice, big }: { done: boolean; n: number; onStart: () => void; onPractice: () => void; big?: boolean }) {
+function ReadyBlock({ done, n, onStart, onPractice, onMl, big }: { done: boolean; n: number; onStart: () => void; onPractice: () => void; onMl: () => void; big?: boolean }) {
   return (
     <div className="col" style={{ gap: 6, alignItems: big ? 'flex-start' : 'stretch' }}>
       <div className="col" style={{ alignItems: big ? 'flex-start' : 'center', gap: 4, paddingBottom: 14 }}>
@@ -142,6 +143,7 @@ function ReadyBlock({ done, n, onStart, onPractice, big }: { done: boolean; n: n
       ) : (
         <button className="cta" onClick={onStart} style={big ? { width: 320 } : undefined}>Tagesblock starten</button>
       )}
+      <button className="pill" onClick={onMl} style={{ height: 52, borderRadius: 26, marginTop: 6, color: 'var(--paper)', ...(big ? { width: 320 } : {}) }}>Machine Learning verstehen</button>
       <button className="ghost" onClick={onPractice} style={big ? { alignSelf: 'flex-start', paddingLeft: 0 } : undefined}>
         Kurztest oder Prüfungssimulation
       </button>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { ModuleId, Question } from './content'
-import { dailyQueue, examQueue, quizQueue } from './lib/scheduler'
+import type { ModuleId, Question, Station } from './content'
+import { dailyQueue, examQueue, quizQueue, stationQueue } from './lib/scheduler'
 import { store } from './lib/store'
 import type { Tab } from './components/ui'
 import { Home } from './screens/Home'
@@ -9,12 +9,17 @@ import { Practice } from './screens/Practice'
 import { Progress } from './screens/Progress'
 import { Ranking } from './screens/Ranking'
 import { Profile } from './screens/Profile'
+import { MlHome, StationView } from './screens/ml/MlHome'
+import { Lesson } from './screens/ml/Lesson'
+import { Drill } from './screens/ml/Drill'
 
 type View =
   | { name: Tab }
   | { name: 'practice' }
   | { name: 'profile' }
-  | { name: 'session'; mode: Mode; queue: Question[]; module?: ModuleId; key: number }
+  | { name: 'ml' }
+  | { name: 'station' | 'lesson' | 'drill'; station: Station }
+  | { name: 'session'; mode: Mode; queue: Question[]; module?: ModuleId; key: number; back?: View }
 
 export default function App({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const [view, setView] = useState<View>({ name: 'home' })
@@ -22,13 +27,13 @@ export default function App({ email, onSignOut }: { email: string; onSignOut: ()
     setView(v)
     window.scrollTo(0, 0)
   }
-  const start = (mode: Mode, queue: Question[], module?: ModuleId) => go({ name: 'session', mode, queue, module, key: Date.now() })
+  const start = (mode: Mode, queue: Question[], module?: ModuleId, back?: View) => go({ name: 'session', mode, queue, module, key: Date.now(), back })
   const tab = (t: Tab) => go({ name: t })
   const initial = (store.nickname() || email || '?').slice(0, 1).toUpperCase()
 
   switch (view.name) {
     case 'home':
-      return <Home onStart={() => start('daily', dailyQueue())} onPractice={() => go({ name: 'practice' })} onTab={tab} onProfile={() => go({ name: 'profile' })} initial={initial} />
+      return <Home onStart={() => start('daily', dailyQueue())} onPractice={() => go({ name: 'practice' })} onMl={() => go({ name: 'ml' })} onTab={tab} onProfile={() => go({ name: 'profile' })} initial={initial} />
     case 'progress':
       return <Progress onTab={tab} />
     case 'ranking':
@@ -37,7 +42,20 @@ export default function App({ email, onSignOut }: { email: string; onSignOut: ()
       return <Profile email={email} onSignOut={onSignOut} onBack={() => go({ name: 'home' })} />
     case 'practice':
       return <Practice onBack={() => go({ name: 'home' })} onQuiz={(m) => start('quiz', quizQueue(m), m)} onExam={(m) => start('exam', examQueue(m), m)} />
+    case 'ml':
+      return <MlHome onBack={() => go({ name: 'home' })} onOpen={(station) => go({ name: 'station', station })} onQuiz={() => start('quiz', quizQueue('ML'), 'ML', view)} onExam={() => start('exam', examQueue('ML'), 'ML', view)} />
+    case 'station':
+    case 'lesson':
+    case 'drill': {
+      const { station } = view
+      const overview: View = { name: 'station', station }
+      const test = () => start('quiz', stationQueue(station.id), 'ML', overview)
+      const drill = () => go({ name: 'drill', station })
+      if (view.name === 'lesson') return <Lesson station={station} onExit={() => go(overview)} onPractice={drill} />
+      if (view.name === 'drill') return <Drill station={station} onExit={() => go(overview)} onTest={test} />
+      return <StationView station={station} onBack={() => go({ name: 'ml' })} onLesson={() => go({ name: 'lesson', station })} onDrill={drill} onTest={test} />
+    }
     case 'session':
-      return <Session key={view.key} mode={view.mode} queue={view.queue} module={view.module} onExit={() => go({ name: 'home' })} />
+      return <Session key={view.key} mode={view.mode} queue={view.queue} module={view.module} onExit={() => go(view.back ?? { name: 'home' })} />
   }
 }

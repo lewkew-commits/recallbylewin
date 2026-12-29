@@ -121,7 +121,27 @@ export function quizQueue(m: ModuleId, size = 10, now = new Date()): Question[] 
 }
 
 export function examQueue(m: ModuleId): Question[] {
-  return shuffle(QUESTIONS.filter((q) => q.module === m))
+  const qs = shuffle(QUESTIONS.filter((q) => q.module === m))
+  if (m !== 'ML') return qs
+  // Same shape as the real ML exam: 30 points in 30 minutes, 10 for code output, 10 for single tasks, 10 for K-prim.
+  const code = qs.filter((q) => q.type === 'code_output')
+  const kprim = qs.filter((q) => q.type === 'kprim')
+  const other = qs.filter((q) => q.type !== 'code_output' && q.type !== 'kprim')
+  return [...code.slice(0, 5), ...spread(other, 5), ...spread(kprim, 5)]
+}
+
+/** Pick n questions from as many different stations as possible. */
+function spread(qs: Question[], n: number): Question[] {
+  const seen = new Set<string | undefined>()
+  const first = qs.filter((q) => !seen.has(q.station) && seen.add(q.station))
+  return [...first, ...qs.filter((q) => !first.includes(q))].slice(0, n)
+}
+
+/** Up to `size` questions of one ML station, the weakest first. */
+export function stationQueue(station: string, size = 8, now = new Date()): Question[] {
+  return shuffle(QUESTIONS.filter((q) => q.station === station))
+    .sort((a, b) => recall(a.id, now) - recall(b.id, now))
+    .slice(0, size)
 }
 
 export function describeDue(d: Date, now = new Date()): string {
