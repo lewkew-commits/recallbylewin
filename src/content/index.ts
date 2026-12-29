@@ -35,6 +35,8 @@ export interface Question {
   chart?: CurveData
   /** worked solution, one line per step */
   steps?: string[]
+  /** open questions: points of the model answer, the learner grades their own text against them */
+  model?: string[]
   /** exam points for a full answer (default 1, K-prim 2) */
   points?: number
   explanation: string

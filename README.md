@@ -4,8 +4,8 @@ Lern-App (PWA) für drei Modulprüfungen im Januar 2027: International Business,
 
 - Login mit Google oder Mail-Link (Supabase Auth), nur für eingeladene Adressen
 - Tagesblock mit Spaced Repetition (FSRS), Wiederholungen spätestens 2 Tage vor der Prüfung
-- Kurztest (10 schwächste Fragen) und Prüfungssimulation mit Timer
-- Fragetypen: Single Choice, K-prim, Richtig/Falsch, Rechenaufgabe, Code-Output
+- Kurztest (10 Fragen, neue und wacklige zuerst) und Prüfungssimulation im Format der echten Prüfung
+- Fragetypen: Single Choice, K-prim, Richtig/Falsch, Rechenaufgabe, Code-Output, offene Fragen mit Musterantwort
 - „Wie sicher bist du?“ steuert den Lernplan, wöchentliche Rangliste (nur mit gewähltem Namen)
 
 ## Inhalte

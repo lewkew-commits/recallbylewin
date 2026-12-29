@@ -61,7 +61,7 @@ export function grade(q: Question, r: Response): Result {
     }
     case 'open': {
       const s = r.kind === 'self' ? r.score : 0
-      return { score: s, points: s, maxPoints: 1, correct: s === 1, wrongStatements: [] }
+      return res(s, max)
     }
   }
 }
