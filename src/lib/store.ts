@@ -36,10 +36,12 @@ interface State {
   reviews: ReviewEntry[]
   nickname: string
   outbox: Op[]
+  /** ML lessons: furthest page reached per station (this device only) */
+  lessons: Record<string, number>
 }
 
 const KEY = 'recall.v2'
-const fresh = (): State => ({ user: null, cards: {}, reviews: [], nickname: '', outbox: [] })
+const fresh = (): State => ({ user: null, cards: {}, reviews: [], nickname: '', outbox: [], lessons: {} })
 
 let cache: State | null = null
 
@@ -144,6 +146,15 @@ export const store = {
   reviews(): ReviewEntry[] {
     return load().reviews
   },
+  /** Pages of an ML lesson already read, 0 = not started. */
+  lesson(station: string): number {
+    return load().lessons[station] ?? 0
+  },
+  setLesson(station: string, pages: number) {
+    const s = load()
+    s.lessons[station] = Math.max(s.lessons[station] ?? 0, pages)
+    save()
+  },
   addReport(r: Report) {
     push({ t: 'report', r })
   },
@@ -160,6 +171,7 @@ export const store = {
     const s = load()
     if (s.user) await supabase.from('cards').delete().eq('user_id', s.user)
     s.cards = {}
+    s.lessons = {}
     s.outbox = s.outbox.filter((o) => o.t !== 'card')
     save()
   },

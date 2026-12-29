@@ -45,7 +45,7 @@ export function Practice({ onBack, onQuiz, onExam }: Props) {
               </button>
               <button className="option" style={{ flexDirection: 'column', gap: 4, padding: 18 }} onClick={() => onExam(m)}>
                 <span style={{ fontSize: 19, fontWeight: 500 }}>Prüfungssimulation</span>
-                <span className="small muted">Alle Fragen, {meta!.simMinutes} Minuten wie an der echten Prüfung. Auswertung erst am Schluss.</span>
+                <span className="small muted">{m === 'ML' ? '15 Aufgaben' : 'Alle Fragen'}, {meta!.simMinutes} Minuten wie an der echten Prüfung. Auswertung erst am Schluss.</span>
               </button>
             </div>
           </>

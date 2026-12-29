@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "content": "node scripts/encrypt-content.mjs",
-    "test": "tsx tests/grading.test.ts"
+    "test": "tsx tests/grading.test.ts && tsx tests/drills.test.ts"
   },
   "dependencies": {
     "@fontsource/geist-mono": "^5.3.1",

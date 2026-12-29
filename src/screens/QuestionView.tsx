@@ -3,6 +3,7 @@ import { moduleById, type Question } from '../content'
 import type { Confidence, Response } from '../lib/grading'
 import { Illustration } from '../components/Illustration'
 import { Check, Cross } from '../components/ui'
+import { CurveChart, Table } from '../components/Rich'
 
 const LETTERS = 'ABCDEFGH'
 const CONF: Confidence[] = ['Geraten', 'Unsicher', 'Sicher']
@@ -12,6 +13,8 @@ interface Props {
   askConfidence: boolean
   submitLabel: string
   onSubmit: (r: Response, conf: Confidence) => void
+  /** practice only: show the worked solution without answering */
+  onSkip?: () => void
 }
 
 /** What is still missing before the answer can be checked (null = ready). */
@@ -27,7 +30,7 @@ function missing(q: Question, r: Response | null): string | null {
   return null
 }
 
-export function QuestionView({ q, askConfidence, submitLabel, onSubmit }: Props) {
+export function QuestionView({ q, askConfidence, submitLabel, onSubmit, onSkip }: Props) {
   const [r, setR] = useState<Response | null>(q.type === 'kprim' ? { kind: 'kprim', values: (q.statements ?? []).map(() => null) } : null)
   const [conf, setConf] = useState<Confidence | null>(null)
   const m = moduleById(q.module)
@@ -76,7 +79,7 @@ export function QuestionView({ q, askConfidence, submitLabel, onSubmit }: Props)
           {q.options.map((o, i) => (
             <button key={i} className="option" aria-pressed={r?.kind === 'choice' && r.index === i} onClick={() => setR({ kind: 'choice', index: i })}>
               <span className="numdot" style={{ transform: 'none' }}>{LETTERS[i]}</span>
-              <span className={q.code_options ? 'mono' : undefined} style={q.code_options ? { fontSize: 14 } : undefined}>{o}</span>
+              <span className={q.code_options ? 'mono' : undefined} style={q.code_options ? { fontSize: 14, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } : undefined}>{o}</span>
             </button>
           ))}
         </div>
@@ -87,7 +90,7 @@ export function QuestionView({ q, askConfidence, submitLabel, onSubmit }: Props)
           <span className="small muted">{q.type === 'numeric' ? `Deine Antwort${q.unit ? ` in ${q.unit}` : ''}` : 'Output'}</span>
           <input
             className={'input' + (q.type === 'code_output' ? ' mono' : '')}
-            inputMode={q.type === 'numeric' ? 'decimal' : 'text'}
+            inputMode={q.type === 'numeric' && q.module !== 'ML' ? 'decimal' : 'text'} /* iOS decimal keypad has no minus key */
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
@@ -120,8 +123,10 @@ export function QuestionView({ q, askConfidence, submitLabel, onSubmit }: Props)
               <h1 className="h1" style={{ margin: '12px 0 16px' }}>{heading}</h1>
             </>
           ) : (
-            <h1 className="h1" style={{ margin: '16px 0 0', fontSize: q.prompt.length > 120 ? 21 : 24 }}>{q.prompt}</h1>
+            <h1 className="h1" style={{ margin: '16px 0 0', whiteSpace: 'pre-line', fontSize: q.prompt.length > 120 ? 21 : 24 }}>{q.prompt}</h1>
           )}
+          {q.table && <Table data={q.table} />}
+          {q.chart && <CurveChart data={q.chart} />}
           {q.code && <pre className="code">{q.code}</pre>}
         </div>
         <div className="col" style={{ marginTop: heading ? 0 : 18 }}>{body}</div>
@@ -149,6 +154,7 @@ export function QuestionView({ q, askConfidence, submitLabel, onSubmit }: Props)
         <button className="cta" disabled={!!miss} onClick={() => r && onSubmit(r, conf ?? 'Unsicher')}>
           {miss ?? submitLabel}
         </button>
+        {onSkip && <button className="ghost" style={{ padding: 0 }} onClick={onSkip}>Weiss ich nicht, zeig mir den Weg</button>}
       </div>
     </>
   )

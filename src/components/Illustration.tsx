@@ -129,6 +129,46 @@ const ART: Record<string, { label: string; svg: ReactNode }> = {
       </>
     ),
   },
+  knn: {
+    label: 'Punkt mit seinen nächsten Nachbarn',
+    svg: (
+      <>
+        <g stroke={A} strokeWidth={1.4}><path d="M24 25L13 17M24 25l12-7M24 25l-4 13" strokeDasharray="2 3" /><circle cx="42" cy="38" r="2.4" /><circle cx="7" cy="36" r="2.4" /></g>
+        <g stroke={P} strokeWidth={1.6}><circle cx="11" cy="15" r="3.2" /><circle cx="38" cy="16" r="3.2" /><circle cx="19" cy="41" r="3.2" /></g>
+        {pulse(24, 25, <circle cx="24" cy="25" r="3.4" fill={S} />)}
+      </>
+    ),
+  },
+  sigmoid: {
+    label: 'S-Kurve mit Schwelle',
+    svg: (
+      <>
+        <g stroke={A} strokeWidth={1.4}><path d="M6 24h36" strokeDasharray="2 3" /></g>
+        <g stroke={P} strokeWidth={1.6}><path d="M5 40c12 0 14-3 19-16S33 8 43 8" /></g>
+        {pulse(24, 24, <circle cx="24" cy="24" r="3" fill={S} />)}
+      </>
+    ),
+  },
+  line: {
+    label: 'Gerade durch eine Punktwolke',
+    svg: (
+      <>
+        <g stroke={A} strokeWidth={1.4}><circle cx="11" cy="31" r="2" /><circle cx="17" cy="37" r="2" /><circle cx="22" cy="22" r="2" /><circle cx="31" cy="25" r="2" /><circle cx="36" cy="11" r="2" /></g>
+        <g stroke={P} strokeWidth={1.6}><path d="M6 6v36h36" /></g>
+        {pulse(25, 24, <path d="M9 39L41 10" />)}
+      </>
+    ),
+  },
+  fit: {
+    label: 'Zu einfache und zu bewegliche Kurve',
+    svg: (
+      <>
+        <g stroke={A} strokeWidth={1.4}><path d="M6 34L42 16" strokeDasharray="2 3" /></g>
+        <g stroke={P} strokeWidth={1.6}><path d="M5 38c4-22 7 8 11-10s7 10 11-8 6 12 10-4 4-4 6-6" /></g>
+        {pulse(27, 20, <circle cx="27" cy="20" r="2.6" fill={S} />)}
+      </>
+    ),
+  },
   tree: {
     label: 'Entscheidungsbaum',
     svg: (
@@ -141,6 +181,11 @@ const ART: Record<string, { label: string; svg: ReactNode }> = {
 }
 
 const RULES: [RegExp, string][] = [
+  [/^knn/i, 'knn'],
+  [/logistische/i, 'sigmoid'],
+  [/lineare regression/i, 'line'],
+  [/overfitting/i, 'fit'],
+  [/modelle messen/i, 'matrix'],
   [/risk/i, 'risk'],
   [/responsib|csr|esg/i, 'csr'],
   [/trade|politic|wto|culture|negotiat/i, 'globe'],
