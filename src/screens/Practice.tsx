@@ -2,6 +2,12 @@ import { useState } from 'react'
 import { MODULES, QUESTIONS, type ModuleId } from '../content'
 import { BackButton } from '../components/ui'
 
+const FORMAT: Record<ModuleId, string> = {
+  IB: '40 Multiple-Choice-Fragen plus Rechen- und offene Aufgaben, 60 Punkte',
+  LE: '37 Aufgaben für 60 Punkte',
+  ML: '15 Aufgaben für 30 Punkte',
+}
+
 interface Props {
   onBack: () => void
   onQuiz: (m: ModuleId) => void
@@ -41,11 +47,11 @@ export function Practice({ onBack, onQuiz, onExam }: Props) {
             <div className="col" style={{ gap: 12, marginTop: 28 }}>
               <button className="option" style={{ flexDirection: 'column', gap: 4, padding: 18 }} onClick={() => onQuiz(m)}>
                 <span style={{ fontSize: 19, fontWeight: 500 }}>Kurztest</span>
-                <span className="small muted">10 Fragen, deine schwächsten zuerst. Ca. 8 Minuten, mit Feedback nach jeder Frage.</span>
+                <span className="small muted">10 Fragen, neue und wacklige zuerst. Ca. 8 Minuten, mit Feedback nach jeder Frage.</span>
               </button>
               <button className="option" style={{ flexDirection: 'column', gap: 4, padding: 18 }} onClick={() => onExam(m)}>
                 <span style={{ fontSize: 19, fontWeight: 500 }}>Prüfungssimulation</span>
-                <span className="small muted">{m === 'ML' ? '15 Aufgaben' : 'Alle Fragen'}, {meta!.simMinutes} Minuten wie an der echten Prüfung. Auswertung erst am Schluss.</span>
+                <span className="small muted">{FORMAT[m]}, {meta!.simMinutes} Minuten wie an der echten Prüfung. Auswertung erst am Schluss.</span>
               </button>
             </div>
           </>

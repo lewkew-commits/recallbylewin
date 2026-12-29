@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MODULES, daysUntil, examDate, nextExam } from '../content'
-import { dailyQueue, minutesFor, readiness } from '../lib/scheduler'
+import { BLOCK, coverage, minutesFor, percent, readiness, todayPlan } from '../lib/scheduler'
 import { Nav, Ticks, Wordmark, type Tab } from '../components/ui'
 import { QUOTES } from '../content/quotes'
 
@@ -53,11 +53,12 @@ export function Home({ onStart, onPractice, onMl, onTab, onProfile, initial }: P
   const exam = nextExam()
   const days = daysUntil(examDate(exam))
   const pct = readiness(exam.id)
-  const queue = useMemo(() => dailyQueue(), [])
+  const cov = coverage(exam.id)
+  const today = useMemo(() => { const p = todayPlan(); return p.due.length + p.fresh.length }, [])
   const dDays = useCountUp(days)
   const dPct = useCountUp(pct)
   const { quote, show } = useQuote()
-  const done = queue.length === 0
+  const done = today === 0
 
   const quoteBlock = (
     <div className="row" style={{ gap: 10, alignItems: 'flex-start', minHeight: 44 }}>
@@ -94,18 +95,19 @@ export function Home({ onStart, onPractice, onMl, onTab, onProfile, initial }: P
             <Ticks filled={Math.round((pct / 100) * 40)} label={`${pct} Prozent vorbereitet`} />
           </div>
           <span className="small muted" style={{ marginTop: 10 }}>
-            Du bist zu <span className="num" style={{ color: 'var(--paper)' }}>{dPct} %</span> vorbereitet
+            Du bist zu <span className="num" style={{ color: 'var(--paper)' }}>{percent(dPct, cov.seen)}</span> vorbereitet
           </span>
+          <span className="tiny muted" style={{ marginTop: 4 }}>{cov.seen} von {cov.total} Fragen gesehen</span>
         </section>
 
         <section className="col mob-hide" style={{ gap: 28 }}>
           {quoteBlock}
-          <ReadyBlock done={done} n={queue.length} onStart={onStart} onPractice={onPractice} onMl={onMl} big />
+          <ReadyBlock done={done} n={today} onStart={onStart} onPractice={onPractice} onMl={onMl} big />
         </section>
       </main>
 
       <div className="pad desk-hide" style={{ paddingBottom: 12 }}>
-        <ReadyBlock done={done} n={queue.length} onStart={onStart} onPractice={onPractice} onMl={onMl} />
+        <ReadyBlock done={done} n={today} onStart={onStart} onPractice={onPractice} onMl={onMl} />
       </div>
 
       <footer className="pad mob-hide" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 32, padding: '28px 0 32px', borderTop: '1px solid var(--line)', marginTop: 32 }}>
@@ -115,7 +117,7 @@ export function Home({ onStart, onPractice, onMl, onTab, onProfile, initial }: P
             <div key={m.id} className="col" style={{ gap: 8 }}>
               <span className="row between small"><span>{m.name}</span><span className="muted">{m.examLabel}</span></span>
               <Ticks count={30} filled={Math.round((r / 100) * 30)} animate={false} label={`${r} Prozent`} />
-              <span className="tiny muted">{r} % vorbereitet</span>
+              <span className="tiny muted">{percent(r, coverage(m.id).seen)} vorbereitet · {coverage(m.id).seen} von {coverage(m.id).total} gesehen</span>
             </div>
           )
         })}
@@ -135,13 +137,13 @@ function ReadyBlock({ done, n, onStart, onPractice, onMl, big }: { done: boolean
           <span className="signal" style={{ animation: 'blink 1.1s steps(1) infinite' }}>{done ? '.' : '?'}</span>
         </span>
         <span className="small muted">
-          {done ? 'Für heute ist nichts mehr fällig. Morgen geht es weiter.' : `Heute: ${n} Fragen, ca. ${minutesFor(n)} Minuten`}
+          {done ? 'Für heute ist nichts mehr fällig. Morgen geht es weiter.' : `Heute noch ${n} ${n === 1 ? 'Frage' : 'Fragen'}, ca. ${minutesFor(n)} Min.${n > BLOCK ? `, ${Math.ceil(n / BLOCK)} Blöcke` : ''}`}
         </span>
       </div>
       {done ? (
         <button className="cta" onClick={onPractice} style={big ? { width: 320 } : undefined}>Freiwillig weiterüben</button>
       ) : (
-        <button className="cta" onClick={onStart} style={big ? { width: 320 } : undefined}>Tagesblock starten</button>
+        <button className="cta" onClick={onStart} style={big ? { width: 320 } : undefined}>{n > BLOCK ? 'Nächsten Block starten' : 'Tagesblock starten'}</button>
       )}
       <button className="pill" onClick={onMl} style={{ height: 52, borderRadius: 26, marginTop: 6, color: 'var(--paper)', ...(big ? { width: 320 } : {}) }}>Machine Learning verstehen</button>
       <button className="ghost" onClick={onPractice} style={big ? { alignSelf: 'flex-start', paddingLeft: 0 } : undefined}>

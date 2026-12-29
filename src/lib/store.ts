@@ -106,6 +106,18 @@ async function flush() {
   for (const op of pending) if (!(await send(op))) queue(op)
 }
 
+/** The server returns at most 1000 rows per request, so read page by page. null = failed, keep the local copy. */
+async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>): Promise<T[] | null> {
+  const size = 1000
+  const rows: T[] = []
+  for (;;) {
+    const { data, error } = await page(rows.length, rows.length + size - 1)
+    if (error || !data) return null
+    rows.push(...(data as T[]))
+    if ((data as T[]).length < size) return rows
+  }
+}
+
 export const store = {
   /** Load this user's state from the server (server wins), then send anything still queued. */
   async connect(userId: string) {
@@ -114,12 +126,12 @@ export const store = {
     st.user = userId
     await flush()
     const [cards, reviews, profile] = await Promise.all([
-      supabase.from('cards').select('qid, card').eq('user_id', userId),
-      supabase.from('reviews').select('qid, at, score, conf, points, mode').eq('user_id', userId).order('at'),
+      allRows<{ qid: string; card: StoredCard }>((a, b) => supabase.from('cards').select('qid, card').eq('user_id', userId).order('qid').range(a, b)),
+      allRows<ReviewEntry>((a, b) => supabase.from('reviews').select('qid, at, score, conf, points, mode').eq('user_id', userId).order('at').order('qid').range(a, b)),
       supabase.from('profiles').select('nickname').eq('id', userId).maybeSingle(),
     ])
-    if (!cards.error && cards.data) st.cards = Object.fromEntries(cards.data.map((c) => [c.qid, c.card as StoredCard]))
-    if (!reviews.error && reviews.data) st.reviews = reviews.data as ReviewEntry[]
+    if (cards) st.cards = Object.fromEntries(cards.map((c) => [c.qid, c.card]))
+    if (reviews) st.reviews = reviews
     if (!profile.error && profile.data) st.nickname = profile.data.nickname ?? ''
     save()
   },

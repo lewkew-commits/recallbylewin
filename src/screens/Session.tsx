@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { moduleById, type ModuleId, type Question } from '../content'
 import { grade, leaderboardPoints, type Confidence, type Response, type Result } from '../lib/grading'
-import { describeDue, review } from '../lib/scheduler'
+import { describeDue, maxPoints, review } from '../lib/scheduler'
 import { store } from '../lib/store'
 import { BackButton } from '../components/ui'
 import { QuestionView } from './QuestionView'
 import { FeedbackView } from './FeedbackView'
+import { OpenReview } from './OpenReview'
 
 export type Mode = 'daily' | 'quiz' | 'exam'
 
@@ -24,6 +25,8 @@ export function Session({ mode, queue: initial, module, onExit }: Props) {
   const [fb, setFb] = useState<{ response: Response; result: Result; due: Date } | null>(null)
   const [log, setLog] = useState<Answered[]>([])
   const [finished, setFinished] = useState(false)
+  /** open answers waiting for self-grading: at once while practising, after the exam in a simulation */
+  const [open, setOpen] = useState<{ q: Question; text: string }[]>([])
   const requeued = useRef(new Set<string>())
   const top = useRef<HTMLDivElement>(null)
 
@@ -41,24 +44,40 @@ export function Session({ mode, queue: initial, module, onExit }: Props) {
   useEffect(() => {
     top.current?.scrollIntoView({ block: 'start' })
     window.scrollTo(0, 0)
-  }, [i, fb, finished])
+  }, [i, fb, finished, open.length])
 
   const q = queue[i]
   const total = queue.length
 
   function submit(response: Response, conf: Confidence) {
+    if (q.type === 'open' && response.kind === 'text') {
+      setOpen((o) => [...o, { q, text: response.value }])
+      if (mode === 'exam') next()
+      return
+    }
+    const result = record(q, response, conf)
+    if (mode === 'exam') return next()
+    setFb(result)
+  }
+
+  function gradeOpen(score: 0 | 0.5 | 1) {
+    record(open[0].q, { kind: 'self', score }, 'Unsicher')
+    setOpen((o) => o.slice(1))
+    if (mode !== 'exam') next()
+  }
+
+  function record(q: Question, response: Response, conf: Confidence) {
     const result = grade(q, response)
-    const due = review(q, result, conf)
     const points = leaderboardPoints(result, conf)
     store.addReview({ qid: q.id, at: new Date().toISOString(), score: result.score, conf, points, mode })
+    const due = review(q, result, conf)
     setLog((l) => [...l, { q, response, result, points }])
     // Daily block: a wrong answer comes back once at the end of today's block.
     if (mode === 'daily' && result.score === 0 && !requeued.current.has(q.id)) {
       requeued.current.add(q.id)
       setQueue((qs) => [...qs, q])
     }
-    if (mode === 'exam') return next()
-    setFb({ response, result, due })
+    return { response, result, due }
   }
 
   function next() {
@@ -76,7 +95,15 @@ export function Session({ mode, queue: initial, module, onExit }: Props) {
     )
   }
 
-  if (finished) return <Summary mode={mode} log={log} onExit={onExit} timeUp={mode === 'exam' && left === 0} />
+  if (open.length > 0 && (finished || mode !== 'exam')) {
+    return (
+      <div className="screen" ref={top}>
+        <OpenReview key={open[0].q.id} q={open[0].q} text={open[0].text} onGrade={gradeOpen} />
+      </div>
+    )
+  }
+
+  if (finished) return <Summary mode={mode} log={log} queue={initial} onExit={onExit} timeUp={mode === 'exam' && left === 0} />
 
   const mm = String(Math.floor(left / 60)).padStart(2, '0')
   const ss = String(left % 60).padStart(2, '0')
@@ -118,13 +145,15 @@ export function Session({ mode, queue: initial, module, onExit }: Props) {
   )
 }
 
-function Summary({ mode, log, onExit, timeUp }: { mode: Mode; log: Answered[]; onExit: () => void; timeUp: boolean }) {
+function Summary({ mode, log, queue, onExit, timeUp }: { mode: Mode; log: Answered[]; queue: Question[]; onExit: () => void; timeUp: boolean }) {
   // Count each question once (first attempt), so repeats don't inflate the score.
   const firsts = new Map<string, Answered>()
   for (const a of log) if (!firsts.has(a.q.id)) firsts.set(a.q.id, a)
   const list = [...firsts.values()]
   const pts = list.reduce((s, a) => s + a.result.points, 0)
-  const max = list.reduce((s, a) => s + a.result.maxPoints, 0)
+  // In an exam, tasks that were not reached cost points too.
+  const max = mode === 'exam' ? queue.reduce((s, q) => s + maxPoints(q), 0) : list.reduce((s, a) => s + a.result.maxPoints, 0)
+  const missed = mode === 'exam' ? queue.length - list.length : 0
   const pct = max ? Math.round((pts / max) * 100) : 0
   const lb = log.reduce((s, a) => s + a.points, 0)
   const wrong = list.filter((a) => !a.result.correct)
@@ -138,7 +167,7 @@ function Summary({ mode, log, onExit, timeUp }: { mode: Mode; log: Answered[]; o
           <span className="muted" style={{ fontSize: 20 }}>% der Punkte</span>
         </div>
         <span className="muted" style={{ marginTop: 12 }}>
-          {pts} von {max} Punkten · <span className="signal">+{lb}</span> für die Rangliste
+          {pts} von {max} Punkten{missed > 0 && `, ${missed} ${missed === 1 ? 'Aufgabe' : 'Aufgaben'} nicht erreicht`} · <span className="signal">+{lb}</span> für die Rangliste
         </span>
 
         {wrong.length > 0 && (

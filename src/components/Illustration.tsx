@@ -192,7 +192,7 @@ const RULES: [RegExp, string][] = [
   [/finance|accounting|transfer/i, 'finance'],
   [/transformation|new leadership|führung/i, 'leader'],
   [/eigenschaft|trait|persön/i, 'traits'],
-  [/ethik|utilitar|deontolog|tugend/i, 'scale'],
+  [/ethik|compliance|utilitar|deontolog|tugend/i, 'scale'],
   [/einführung|team|selbst/i, 'team'],
   [/python|numpy/i, 'code'],
   [/pandas|seaborn|daten/i, 'data'],

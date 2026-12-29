@@ -25,6 +25,7 @@ function missing(q: Question, r: Response | null): string | null {
     if (open === 1) return 'Noch 1 Aussage offen'
     return null
   }
+  if (q.type === 'open') return r?.kind === 'text' && r.value.trim() ? null : 'Schreib deine Antwort in Stichworten'
   if (!r) return q.type === 'numeric' || (q.type === 'code_output' && !q.options) ? 'Gib deine Antwort ein' : 'Wähle eine Antwort'
   if (r.kind === 'text' && !r.value.trim()) return 'Gib deine Antwort ein'
   return null
@@ -34,7 +35,9 @@ export function QuestionView({ q, askConfidence, submitLabel, onSubmit, onSkip }
   const [r, setR] = useState<Response | null>(q.type === 'kprim' ? { kind: 'kprim', values: (q.statements ?? []).map(() => null) } : null)
   const [conf, setConf] = useState<Confidence | null>(null)
   const m = moduleById(q.module)
-  const miss = missing(q, r) ?? (askConfidence && !conf ? 'Wähle, wie sicher du bist' : null)
+  // open answers are graded by the learner afterwards, so the confidence rating would ask the same thing twice
+  const rate = askConfidence && q.type !== 'open'
+  const miss = missing(q, r) ?? (rate && !conf ? 'Wähle, wie sicher du bist' : null)
 
   const heading =
     q.type === 'kprim' ? 'Stimmt die Aussage?' : q.type === 'truefalse' ? 'Richtig oder falsch?' : null
@@ -85,12 +88,24 @@ export function QuestionView({ q, askConfidence, submitLabel, onSubmit, onSkip }
         </div>
       )}
 
+      {q.type === 'open' && (
+        <label className="col" style={{ gap: 8 }}>
+          <span className="small muted">Deine Antwort in Stichworten{q.points ? ` (${q.points} Punkte)` : ''}</span>
+          <textarea
+            className="input"
+            style={{ fontFamily: 'inherit', height: 190, padding: 14, fontSize: 17, lineHeight: 1.4, resize: 'vertical' }}
+            value={r?.kind === 'text' ? r.value : ''}
+            onChange={(e) => setR({ kind: 'text', value: e.target.value })}
+          />
+        </label>
+      )}
+
       {(q.type === 'numeric' || (q.type === 'code_output' && !q.options)) && (
         <label className="col" style={{ gap: 8 }}>
           <span className="small muted">{q.type === 'numeric' ? `Deine Antwort${q.unit ? ` in ${q.unit}` : ''}` : 'Output'}</span>
           <input
             className={'input' + (q.type === 'code_output' ? ' mono' : '')}
-            inputMode={q.type === 'numeric' && q.module !== 'ML' ? 'decimal' : 'text'} /* iOS decimal keypad has no minus key */
+            inputMode={q.type === 'numeric' && q.module !== 'ML' && !(Number(q.answer) < 0) ? 'decimal' : 'text'} /* iOS decimal keypad has no minus key */
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
@@ -133,7 +148,7 @@ export function QuestionView({ q, askConfidence, submitLabel, onSubmit, onSkip }
       </div>
 
       <div className="tray">
-        {askConfidence && (
+        {rate && (
           <>
             <div className="row between" style={{ alignItems: 'baseline' }}>
               <span className="small" style={{ fontWeight: 500 }}>Wie sicher bist du?</span>

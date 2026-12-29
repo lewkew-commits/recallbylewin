@@ -1,5 +1,5 @@
-import { MODULES, QUESTIONS, daysUntil, examDate, moduleById } from '../content'
-import { readiness, readinessAll, recall } from '../lib/scheduler'
+import { MODULES, QUESTIONS, daysUntil, examDate } from '../content'
+import { coverage, mastery, percent, readiness, readinessAll } from '../lib/scheduler'
 import { store } from '../lib/store'
 import { Nav, Ticks, type Tab } from '../components/ui'
 
@@ -19,7 +19,7 @@ export function Progress({ onTab }: { onTab: (t: Tab) => void }) {
   const all = readinessAll()
   const s = streak()
   const byTopic = new Map<string, number[]>()
-  for (const q of QUESTIONS) if (store.card(q.id)) byTopic.set(q.topic, [...(byTopic.get(q.topic) ?? []), recall(q.id, examDate(moduleById(q.module)))])
+  for (const q of QUESTIONS) if (store.card(q.id)) byTopic.set(q.topic, [...(byTopic.get(q.topic) ?? []), mastery(q)])
   const weak = [...byTopic.entries()]
     .map(([topic, rs]) => ({ topic, r: rs.reduce((a, b) => a + b, 0) / rs.length }))
     .sort((a, b) => a.r - b.r)
@@ -44,18 +44,24 @@ export function Progress({ onTab }: { onTab: (t: Tab) => void }) {
           {MODULES.map((m) => {
             const r = readiness(m.id)
             const d = daysUntil(examDate(m))
+            const c = coverage(m.id)
             return (
               <div key={m.id} className="col hair" style={{ gap: 10, padding: '18px 0' }}>
                 <div className="row between" style={{ alignItems: 'baseline' }}>
                   <span style={{ fontSize: 19, fontWeight: 500 }}>{m.name}</span>
-                  <span className="num" style={{ fontSize: 19 }}>{r} %</span>
+                  <span className="num" style={{ fontSize: 19 }}>{percent(r, c.seen)}</span>
                 </div>
                 <Ticks count={40} filled={Math.round((r / 100) * 40)} animate={false} label={`${r} Prozent`} />
+                <span className="tiny muted">{c.seen} von {c.total} Fragen gesehen · {c.solid} davon sicher</span>
                 <span className="tiny muted">Prüfung in {d} {d === 1 ? 'Tag' : 'Tagen'} · {m.examLabel}</span>
               </div>
             )
           })}
         </div>
+
+        <p className="small muted hair" style={{ margin: 0, padding: '16px 0', lineHeight: 1.45 }}>
+          Die Prozentzahl misst den ganzen Prüfungsstoff. Neue und zuletzt falsche Fragen zählen 0, voll zählt eine Frage erst, wenn du sie an zwei verschiedenen Tagen richtig hattest.
+        </p>
 
         {weak.length > 0 && (
           <div className="col hair" style={{ marginTop: 12, paddingTop: 18, gap: 4, paddingBottom: 24 }}>
