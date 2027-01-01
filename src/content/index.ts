@@ -78,15 +78,63 @@ export let STATIONS: Station[] = []
 
 export const questionById = (id: string) => QUESTIONS.find((q) => q.id === id)
 
+export interface Quiz { q: string; o: string[]; a: number; why: string }
+
+/** A coding exercise: look at an example, write it yourself, remember it. */
+export interface CodeTask {
+  id: string
+  station: string
+  title: string
+  /** where it comes from in the course material */
+  nb: string
+  why: string
+  demo: string
+  demoSetup: string
+  guess: Quiz
+  task: string
+  /** code that already ran before the learner's cell */
+  setup: string
+  start: string
+  sol: string
+  /** [Python expression that must be true, message if it is not] */
+  checks: [string, string][]
+  tips: string[]
+  keep: string
+  exam: Quiz & { code: string }
+}
+
+/** Filled by loadCode(), only needed in the coding area. */
+export let CODE: CodeTask[] = []
+/** Course data sets by file name. */
+export let FILES: Record<string, string> = {}
+
 const b64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+
+let key: CryptoKey | null = null
+const open = async (e: { iv: string; data: string }) =>
+  JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(e.iv) }, key!, b64(e.data))))
 
 /** Decrypts the bundled question set with the key invited users receive from the server. */
 export async function unlockContent(keyB64: string): Promise<void> {
-  const key = await crypto.subtle.importKey('raw', b64(keyB64), 'AES-GCM', false, ['decrypt'])
-  const open = async (e: { iv: string; data: string }) =>
-    JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(e.iv) }, key, b64(e.data))))
+  key = await crypto.subtle.importKey('raw', b64(keyB64), 'AES-GCM', false, ['decrypt'])
   QUESTIONS = (await open(enc)) as Question[]
   STATIONS = (await open(lessonsEnc)) as Station[]
+}
+
+let codeLoad: Promise<void> | null = null
+/** Loads the coding exercises and data sets on first use, they are not part of the start bundle. */
+export function loadCode(): Promise<void> {
+  codeLoad ??= import('./ml-code.enc.json')
+    .then((m) => open(m.default))
+    .then((c: { tasks: CodeTask[]; files: Record<string, string> }) => {
+      CODE = c.tasks
+      FILES = c.files
+    })
+    .catch((e) => {
+      codeLoad = null
+      throw e
+    })
+  return codeLoad
 }
 
 /** For tests and tooling that read the plaintext file directly. */

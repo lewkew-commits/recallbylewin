@@ -9,11 +9,17 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "content": "node scripts/encrypt-content.mjs",
-    "test": "tsx tests/grading.test.ts && tsx tests/drills.test.ts && tsx tests/scheduler.test.ts"
+    "test": "tsx tests/grading.test.ts && tsx tests/drills.test.ts && tsx tests/scheduler.test.ts && python3 tests/runner_test.py"
   },
   "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
     "@fontsource/geist-mono": "^5.3.1",
     "@fontsource/geist-sans": "^5.3.1",
+    "@lezer/highlight": "^1.2.5",
     "@supabase/supabase-js": "^2.120.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

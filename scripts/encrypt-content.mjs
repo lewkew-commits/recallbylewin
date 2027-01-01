@@ -1,4 +1,5 @@
-// Encrypts content/<name>.json into src/content/<name>.enc.json (AES-256-GCM) for questions and ML lessons.
+// Encrypts content/<name>.json into src/content/<name>.enc.json (AES-256-GCM) for questions, ML lessons and coding exercises.
+// `npm run content ml-code` encrypts only that file.
 // The key (CONTENT_KEY, base64, 32 bytes) lives in Vercel env and in Supabase (app_secrets),
 // so the published bundle holds only ciphertext and invited users decrypt after login.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
@@ -16,7 +17,7 @@ function envKey() {
 const raw = Buffer.from(envKey(), 'base64')
 if (raw.length !== 32) throw new Error('CONTENT_KEY must be 32 bytes, base64')
 const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt'])
-for (const name of ['questions', 'ml-lessons']) {
+for (const name of process.argv.length > 2 ? process.argv.slice(2) : ['questions', 'ml-lessons', 'ml-code']) {
   // JSON.parse validates, stringify drops the indentation
   const plain = Buffer.from(JSON.stringify(JSON.parse(readFileSync(`content/${name}.json`, 'utf8'))))
   const iv = crypto.getRandomValues(new Uint8Array(12))
