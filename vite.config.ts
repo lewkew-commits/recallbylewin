@@ -15,12 +15,24 @@ const googleFonts = {
 export default defineConfig({
   base: preview ? './' : '/',
   build: preview ? { outDir: 'dist-preview' } : {},
+  worker: { format: 'es' },
   plugins: [
     react(),
     preview && googleFonts,
     !preview && VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      workbox: {
+        // Python (Pyodide) is versioned and never changes: keep it after the first download, also for offline use
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/pyodide\//,
+            handler: 'CacheFirst',
+            options: { cacheName: 'python', expiration: { maxEntries: 60 }, cacheableResponse: { statuses: [200] } },
+          },
+          { urlPattern: /\.whl$/, handler: 'CacheFirst', options: { cacheName: 'python' } },
+        ],
+      },
       manifest: {
         name: 'recall. by lewin',
         short_name: 'recall.',

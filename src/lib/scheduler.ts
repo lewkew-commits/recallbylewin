@@ -38,10 +38,22 @@ export function review(q: Question, result: Result, conf: Confidence, now = new 
   return next.due
 }
 
+/** Schedule a coding exercise: solved alone, solved with hints, or only after seeing the solution. */
+export function reviewCode(id: string, help: 'none' | 'hint' | 'solution', now = new Date()): Date {
+  const card: Card = store.card(id) ?? createEmptyCard<Card>(now)
+  const next = f.next(card, now, help === 'none' ? Rating.Good : help === 'hint' ? Rating.Hard : Rating.Again).card
+  const tomorrow = startOfDay(now, 1)
+  if (next.due < tomorrow) next.due = tomorrow
+  const cap = lastReview({ id, module: 'ML' })
+  if (next.due > cap && cap.getTime() - now.getTime() > 2 * DAY) next.due = cap
+  store.putCard(id, next)
+  return next.due
+}
+
 const startOfDay = (d: Date, plus = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + plus)
 
 /** Latest repetition of a question: 2 to 7 days before the exam, spread so they don't all fall on one day. */
-function lastReview(q: Question): Date {
+function lastReview(q: Pick<Question, 'id' | 'module'>): Date {
   let h = 0
   for (const c of q.id) h = (h * 31 + c.charCodeAt(0)) >>> 0
   return new Date(examDate(moduleById(q.module)).getTime() - (2 + (h % 6)) * DAY)

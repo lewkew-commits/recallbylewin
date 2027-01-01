@@ -18,6 +18,13 @@ Inhalte ändern: `content/questions.json` (nicht im Git) bearbeiten, dann `npm r
 `CONTENT_KEY` in `.env.local` und die neuen `*.enc.json` committen. Gleich funktioniert `content/ml-lessons.json`
 (Lektionen im ML-Bereich). Die Übungsaufgaben im ML-Bereich erzeugt `src/lib/drills.ts` zufällig.
 
+## Selber coden (Python im Browser)
+
+Im ML-Bereich schreiben Lernende selber Python. Pyodide läuft in einem Web Worker (`src/lib/py.worker.ts`) und kommt in
+fixer Version von jsDelivr, seaborn liegt in `public/py/`. `src/python/runner.py` führt eine Zelle aus, übersetzt Fehler in
+einfaches Deutsch, zeichnet jede Schleifenrunde auf und prüft die Aufgabe. Aufgaben und Kursdaten stehen verschlüsselt in
+`src/content/ml-code.enc.json` (`npm run content ml-code`). Lokal kann `VITE_PYODIDE_URL` auf eine eigene Pyodide-Kopie zeigen.
+
 ## Entwickeln
 
 ```bash

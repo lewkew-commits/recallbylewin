@@ -1,5 +1,6 @@
-import { STATIONS, daysUntil, examDate, moduleById, type Station } from '../../content'
+import { CODE, STATIONS, daysUntil, examDate, moduleById, type Station } from '../../content'
 import { examCount, examsWith, nextStation, stationState } from '../../lib/ml'
+import { dueCode, isSolved, useCode } from '../../lib/code'
 import { BackButton, Ticks } from '../../components/ui'
 import { Illustration } from '../../components/Illustration'
 
@@ -12,7 +13,9 @@ function label(s: Station): string {
   return 'Noch offen'
 }
 
-export function MlHome({ onBack, onOpen, onQuiz, onExam }: { onBack: () => void; onOpen: (s: Station) => void; onQuiz: () => void; onExam: () => void }) {
+export function MlHome({ onBack, onCode, onOpen, onQuiz, onExam }: { onBack: () => void; onCode: () => void; onOpen: (s: Station) => void; onQuiz: () => void; onExam: () => void }) {
+  const { ready } = useCode()
+  const due = ready ? dueCode().length : 0
   const done = STATIONS.filter((s) => stationState(s).mastered).length
   const next = nextStation()
   const days = daysUntil(examDate(moduleById('ML')))
@@ -31,6 +34,13 @@ export function MlHome({ onBack, onOpen, onQuiz, onExam }: { onBack: () => void;
           {next ? <button className="cta" onClick={() => onOpen(next)}>Weiter: {next.name}</button> : <button className="cta" onClick={onExam}>Probeprüfung starten</button>}
         </section>
         <section className="col" style={{ paddingBottom: 32 }}>
+          <button className="list-row code-entry" onClick={onCode}>
+            <span className="col" style={{ gap: 2 }}>
+              <span style={{ fontSize: 19, fontWeight: 500 }}>Selber coden</span>
+              <span className="small muted">{due ? `${due} zum Wiederholen dran` : ready && CODE.some(isSolved) ? `${CODE.filter(isSolved).length} von ${CODE.length} Aufgaben gelöst` : 'Python direkt hier schreiben, wie in den Arbeitspaketen'}</span>
+            </span>
+            <span className="signal mono" aria-hidden="true">&gt;_</span>
+          </button>
           <div className="col hair" style={{ marginTop: 28 }}>
             {STATIONS.map((s, i) => {
               const st = stationState(s)
@@ -55,16 +65,21 @@ export function MlHome({ onBack, onOpen, onQuiz, onExam }: { onBack: () => void;
   )
 }
 
-export function StationView({ station: s, onBack, onLesson, onDrill, onTest }: { station: Station; onBack: () => void; onLesson: () => void; onDrill: () => void; onTest: () => void }) {
+export function StationView({ station: s, onBack, onLesson, onCode, onDrill, onTest }: { station: Station; onBack: () => void; onLesson: () => void; onCode: () => void; onDrill: () => void; onTest: () => void }) {
   const st = stationState(s)
   const n = Math.min(8, st.total)
+  const { ready } = useCode()
+  const tasks = CODE.filter((t) => t.station === s.id)
+  const solved = tasks.filter(isSolved).length
+  const coded = ready && solved === tasks.length
   const rows = [
     { name: 'Verstehen', text: st.lessonDone ? 'Gelesen. Du kannst jederzeit nachschauen.' : `${s.steps.length} kurze Seiten mit Beispielen zum Ausprobieren`, go: onLesson, done: st.lessonDone },
+    { name: 'Selber coden', text: solved ? `${solved} von ${tasks.length} Aufgaben gelöst` : 'Code selber schreiben und sehen, was darin passiert', go: onCode, done: coded },
     { name: 'Üben', text: 'Immer neue Aufgaben, mit Lösungsweg Schritt für Schritt', go: onDrill, done: false },
     { name: 'Prüfungsfragen', text: st.seen ? `${st.right} von ${st.seen} beantworteten richtig, ${st.total} insgesamt` : `${n} Fragen pro Runde, ${st.total} insgesamt`, go: onTest, done: st.mastered },
   ]
-  const cta = !st.lessonDone ? 0 : !st.seen ? 1 : 2
-  const words = [st.pages ? 'Weiterlesen' : 'Verstehen', 'Üben', 'Prüfungsfragen lösen']
+  const cta = !st.lessonDone ? 0 : ready && !coded ? 1 : !st.seen ? 2 : 3
+  const words = [st.pages ? 'Weiterlesen' : 'Verstehen', 'Selber coden', 'Üben', 'Prüfungsfragen lösen']
   return (
     <div className="screen reader">
       <div className="pad" style={{ paddingTop: 12 }}><BackButton onClick={onBack}>Alle Themen</BackButton></div>
